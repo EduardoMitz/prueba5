@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventario Suc 2860</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyACNui2w1-k2P2yxrq_Ee6oh9x2EV5XJQ4",
+  authDomain: "firestore-database-bf25f.firebaseapp.com",
+  projectId: "firestore-database-bf25f",
+  storageBucket: "firestore-database-bf25f.firebasestorage.app",
+  messagingSenderId: "571420534987",
+  appId: "1:571420534987:web:985ec5f93f3d9d2989d34e"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+</script> 
+
+<style>
+body{margin:0;font-family:Segoe UI;background:linear-gradient(135deg,#e3f2fd,#bbdefb);}
+header{background:white;padding:10px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,0.1);}
+.container{max-width:1000px;margin:auto;padding:15px;}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 10px 25px rgba(0,0,0,0.1);}
+.producto{display:flex;align-items:center;gap:10px;background:#f7fbff;padding:10px;border-radius:12px;margin:10px 0;}
+.producto img{width:60px;height:60px;object-fit:contain;border-radius:8px;background:white;padding:4px;}
+button{background:#1976d2;color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;margin:4px;}
+button:active{transform:scale(.97)}
+input{padding:8px;border-radius:8px;border:1px solid #ccc;}
+.login{max-width:300px;margin:80px auto;text-align:center;}
+</style>
+</head>
+
+<body>
+
+<div id="loginBox" class="card login">
+<h2>Acceso</h2>
+<input id="usuario" placeholder="Usuario"><br><br>
+<input id="password" type="password" placeholder="Contraseña"><br><br>
+<button onclick="login()">Ingresar</button>
+<p id="error" style="color:red"></p>
+</div>
+
+<div id="sistema" style="display:none">
+
+<header>
+<div><h3>Sucursal 2860</h3></div>
+<div>
+<span id="usuarioActivo"></span>
+<button onclick="logout()">Cerrar sesión</button>
+</div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>Productos</h3>
+<div id="zonaAgregar"></div>
+<div id="listaProductos"></div>
+</div>
+
+<div class="card">
+<h3>Mi conteo</h3>
+<button onclick="exportarPDF()">Exportar PDF</button>
+<div id="resultado"></div>
+</div>
+
+<div class="card" id="buzonAlma" style="display:none">
+<h3>Buzón Alma</h3>
+<div id="listaReportes"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+let usuarioActual=null;
+let conteos={};
+let productos=[];
+
+/* ================= PRODUCTOS PRECARGADOS ================= */
+function cargarProductos(){
+productos=[
+{codigo:"1411772",nombre:"DESOD ARM&HAMMER U/M FRESH 73G"},
+{codigo:"1419340",nombre:"DESOD ARM&HAMMER U/M SPORT 73G"},
+{codigo:"1215590",nombre:"DESOD AXE ANARCHY 150M BDY/SP"},
+{codigo:"1215531",nombre:"DESOD AXE APOLLO 150ML BDY/SPY"},
+{codigo:"1166530",nombre:"DESOD AXE APOLLO AP/AE 152ML"},
+{codigo:"1166514",nombre:"DESOD AXE APOLLO 45GR BARRA"},
+{codigo:"1420275",nombre:"DESOD AXE AQUA CITRUS 150ML"},
+{codigo:"1207911",nombre:"DESOD AXE BLACK 150ML"},
+{codigo:"1234790",nombre:"DESOD AXE BLACK NIGHT 150ML"},
+{codigo:"1410555",nombre:"DESOD AXE BLACK RE 210ML"},
+{codigo:"1410563",nombre:"DESOD AXE BLACK RE 45GR"},
+{codigo:"1420291",nombre:"DESOD AXE BLUE LAVANDA 150ML"},
+{codigo:"1444468",nombre:"DESOD AXE CHERRY SPRITZ 150ML"},
+{codigo:"1267760",nombre:"DESOD AXE COLLISION 150ML"},
+{codigo:"1215515",nombre:"DESOD AXE CONVICTION 150ML"},
+{codigo:"1215540",nombre:"DESOD AXE DARK TEMP 150ML"},
+{codigo:"1407864",nombre:"DESOD AXE DARK TEMP 210ML"},
+{codigo:"1387634",nombre:"DESOD AXE EPIC FR 152ML"},
+{codigo:"1215558",nombre:"DESOD AXE EXCITE 150ML"},
+{codigo:"1120301",nombre:"DESOD AXE EXCITE 72H 152ML"},
+{codigo:"1361325",nombre:"DESOD AXE FUSION 150ML 3PZ"},
+{codigo:"1215582",nombre:"DESOD AXE FUSION 150ML"},
+{codigo:"1322524",nombre:"DESOD AXE ICE CHILL 150ML"},
+{codigo:"1322559",nombre:"DESOD AXE ICE CHILL SECO 152ML"},
+{codigo:"1469258",nombre:"DESOD AXE INDIGO HAZE 150ML"},
+{codigo:"1360124",nombre:"DESOD AXE INTENSE 150ML"},
+{codigo:"1294865",nombre:"DESOD AXE KILO 150ML"},
+{codigo:"1469029",nombre:"DESOD AXE MARSH SMOKE 150ML"},
+{codigo:"1433776",nombre:"DESOD AXE COCO 150ML"},
+{codigo:"1444549",nombre:"DESOD AXE PEACH INFUSION 150ML"},
+{codigo:"1469240",nombre:"DESOD AXE WHITE VETIVER 150ML"},
+{codigo:"1215523",nombre:"DESOD AXE YOUNG 150ML"},
+{codigo:"1345532",nombre:"DESOD BRUT CLASSIC 150ML"},
+{codigo:"978299",nombre:"DESOD BRUT CLASSIC 208ML"},
+{codigo:"1011138",nombre:"DESOD BRUT CLASSIC 65GR"},
+{codigo:"978310",nombre:"DESOD BRUT CLASSIC ROLLON 50G"},
+{codigo:"1433466",nombre:"DESOD BRUT GHOST 50G"}
+];
+}
+
+/* ================= LOGIN FIREBASE ================= */
+async function login(){
+const u=usuario.value.trim();
+const p=password.value.trim();
+const doc=await db.collection("usuarios").doc(u).get();
+if(!doc.exists){error.textContent="Usuario no existe";return;}
+const data=doc.data();
+if(data.password!==p){error.textContent="Contraseña incorrecta";return;}
+usuarioActual=u;
+loginBox.style.display="none";
+sistema.style.display="block";
+usuarioActivo.textContent="Usuario: "+u;
+cargarProductos();
+renderProductos();
+if(u==="alma") cargarBuzon();
+}
+
+/* ================= PRODUCTOS ================= */
+function renderProductos(){
+listaProductos.innerHTML="";
+productos.forEach((p,i)=>{
+const div=document.createElement("div");
+div.className="producto";
+div.innerHTML=`
+<div>
+<b>${p.nombre}</b><br>
+Código: ${p.codigo}<br>
+Cantidad:
+<input type="number" min="0" value="${conteos[i]||0}"
+onchange="conteos[${i}]=this.value">
+</div>`;
+listaProductos.appendChild(div);
+});
+}
+
+/* ================= PDF ================= */
+function exportarPDF(){
+const doc=new jsPDF();
+doc.text("Conteo Sucursal 2860",20,20);
+doc.text("Empleado: "+usuarioActual,20,30);
+let y=45;
+productos.forEach((p,i)=>{
+doc.text(`${p.nombre} - ${conteos[i]||0}`,20,y);
+y+=10;
+});
+doc.save("conteo.pdf");
+guardarReporte(doc.output("datauristring"));
+}
+
+function guardarReporte(base64){
+db.collection("reportes").add({
+usuario:usuarioActual,
+fecha:new Date(),
+archivo:base64
+});
+}
+
+/* ================= BUZON ALMA ================= */
+function cargarBuzon(){
+buzonAlma.style.display="block";
+db.collection("reportes").orderBy("fecha","desc")
+.onSnapshot(snapshot=>{
+listaReportes.innerHTML="";
+snapshot.forEach(doc=>{
+const r=doc.data();
+const btn=document.createElement("button");
+btn.textContent="Reporte de "+r.usuario;
+btn.onclick=()=>{
+const a=document.createElement("a");
+a.href=r.archivo;
+a.download="reporte.pdf";
+a.click();
+};
+const borrar=document.createElement("button");
+borrar.textContent="❌";
+borrar.onclick=()=>doc.ref.delete();
+listaReportes.appendChild(btn);
+listaReportes.appendChild(borrar);
+listaReportes.appendChild(document.createElement("br"));
+});
+});
+}
+
+function logout(){location.reload();}
+</script>
+
+</body>
+</html>
